@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salesforce Lightning Support Console - CCleaner Suite</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .sfdc-blue { background-color: #1B96FF; }
+        .sfdc-bg-light { background-color: #F3F3F2; }
+        .sfdc-border { border-color: #DDDBDA; }
+        .tab-active { border-bottom: 3px solid #0176D3; color: #0176D3; font-weight: 600; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="sfdc-bg-light text-gray-800 font-sans h-screen flex flex-col overflow-hidden select-none" id="appRoot">
+
+    <!-- TOP SFDC GLOBAL HEADER -->
+    <header class="bg-[#1B96FF] text-white h-12 px-4 flex items-center justify-between border-b sfdc-border shrink-0 z-50">
+        <div class="flex items-center space-x-3">
+            <!-- App Launcher Waffle -->
+            <button id="waffleBtn" class="p-1.5 hover:bg-blue-500 rounded transition-colors focus:outline-none">
+                <div class="grid grid-cols-3 gap-0.5 w-4 h-4">
+                    <div class="bg-white rounded-sm"></div><div class="bg-white rounded-sm"></div><div class="bg-white rounded-sm"></div>
+                    <div class="bg-white rounded-sm"></div><div class="bg-white rounded-sm"></div><div class="bg-white rounded-sm"></div>
+                    <div class="bg-white rounded-sm"></div><div class="bg-white rounded-sm"></div><div class="bg-white rounded-sm"></div>
+                </div>
+            </button>
+            <span class="font-bold tracking-wide text-sm flex items-center space-x-1">
+                <span>Salesforce</span>
+                <span class="text-blue-100 font-normal text-xs bg-blue-600 px-1.5 py-0.5 rounded ml-1">SERVICE CONSOLE</span>
+            </span>
+        </div>
+
+        <!-- Global Search Bar -->
+        <div class="w-1/3 max-w-xl">
+            <div class="relative">
+                <input type="text" id="globalSearch" placeholder="Search cases, contacts, or orders (e.g. 1001, Priya)..." class="w-full text-xs bg-blue-700/40 text-white placeholder-blue-200 pl-8 pr-3 py-1.5 rounded border border-transparent focus:bg-white focus:text-gray-900 focus:placeholder-gray-400 focus:outline-none transition-all">
+                <span class="absolute left-2.5 top-2 text-blue-200">🔍</span>
+            </div>
+        </div>
+
+        <!-- Right System Badges & Dropdowns -->
+        <div class="flex items-center space-x-4 text-xs">
+            <div class="relative">
+                <button id="agentStatusToggle" class="flex items-center space-x-1.5 bg-blue-700/40 hover:bg-blue-600/60 px-2.5 py-1 rounded border border-blue-400/30 focus:outline-none transition-all">
+                    <span id="statusIndicatorDot" class="w-2.5 h-2.5 bg-green-400 rounded-full inline-block"></span>
+                    <span id="statusIndicatorText" class="font-semibold">Available</span>
+                    <span>▼</span>
+                </button>
+                <!-- Status Dropdown Panel -->
+                <div id="statusDropdownPanel" class="hidden absolute right-0 mt-2 w-44 bg-white text-gray-700 rounded shadow-xl border sfdc-border py-1 z-50">
+                    <button onclick="setAgentStatus('Available', 'bg-green-400')" class="w-full text-left px-4 py-2 hover:bg-gray-100 flex items-center space-x-2">
+                        <span class="w-2.5 h-2.5 bg-green-400 rounded-full"></span><span>Available</span>
+                    </button>
+                    <button onclick="setAgentStatus('Meal Break', 'bg-amber-500')" class="w-full text-left px-4 py-2 hover:bg-gray-100 flex items-center space-x-2">
+                        <span class="w-2.5 h-2.5 bg-amber-500 rounded-full"></span><span>Meal Break</span>
+                    </button>
+                    <button onclick="setAgentStatus('Short Break', 'bg-orange-400')" class="w-full text-left px-4 py-2 hover:bg-gray-100 flex items-center space-x-2">
+                        <span class="w-2.5 h-2.5 bg-orange-400 rounded-full"></span><span>Short Break</span>
+                    </button>
+                    <button onclick="setAgentStatus('Offline', 'bg-red-500')" class="w-full text-left px-4 py-2 hover:bg-gray-100 flex items-center space-x-2">
+                        <span class="w-2.5 h-2.5 bg-red-500 rounded-full"></span><span>Offline</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Profile Avatar Option -->
+            <div class="relative">
+                <button id="profileBtn" class="w-7 h-7 rounded-full bg-blue-800 border-2 border-white flex items-center justify-center font-bold text-white uppercase text-xs focus:outline-none">CC</button>
+                <div id="profileDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white text-gray-700 rounded shadow-xl border sfdc-border py-2 z-50">
+                    <div class="px-4 py-2 border-b sfdc-border">
+                        <p class="font-bold text-sm text-gray-900">CCleaner Agent</p>
+                        <p class="text-xs text-gray-500">agent.support@piriform.training</p>
+                    </div>
+                    <button onclick="alert('Opening Shift and Agent Profile Configuration Dashboard')" class="w-full text-left px-4 py-2 hover:bg-gray-100 text-xs">My Settings</button>
+                    <button onclick="alert('Redirecting to Core Salesforce Admin Profile Settings')" class="w-full text-left px-4 py-2 hover:bg-gray-100 text-xs">Profile Overview</button>
+                    <button onclick="alert('Session logged out successfully (Simulation mode)')" class="w-full text-left px-4 py-2 text-red-600 hover:bg-red-50 border-t sfdc-border text-xs font-bold">Log Out</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- INTERACTIVE CONSOLE OBJECT TABS BAR -->
+    <nav class="bg-white border-b sfdc-border h-9 px-4 flex items-center justify-between shrink-0 text-xs text-gray-600 z-40">
+        <div class="flex space-x-6 h-full items-center" id="navTabsContainer">
+            <button onclick="switchTab('home')" id="tab-home" class="h-full px-2 border-b-2 border-transparent transition-all">Home Overview</button>
+            <button onclick="switchTab('live-chat')" id="tab-live-chat" class="h-full px-2 border-b-2 border-transparent tab-active transition-all">Live Chat Console</button>
+            <button onclick="switchTab('cases-matrix')" id="tab-cases-matrix" class="h-full px-2 border-b-2 border-transparent transition-all">Cases (500 Matrix)</button>
+            <button onclick="switchTab('cleverbridge')" id="tab-cleverbridge" class="h-full px-2 border-b-2 border-transparent transition-all">Cleverbridge Logs</button>
+            <button onclick="switchTab('kb')" id="tab-kb" class="h-full px-2 border-b-2 border-transparent transition-all">Knowledge Base</button>
+        </div>
+        <div class="text-[11px] font-mono text-gray-400" id="globalMetricsHeader">
+            Total Cases Loaded: 500 | System Verification Live
+        </div>
+    </nav>
+
+    <!-- MAIN INTERACTIVE VIEW AREA CONTENT HOLDER -->
+    <main class="flex-1 flex relative overflow-hidden" id="viewportMain">
+
+        <!-- 1. LIVE CHAT CONSOLE VIEW (PRIMARY DASHBOARD) -->
+        <div id="view-live-chat" class="w-full h-full flex flex-row overflow-hidden">
+            <!-- LEFT COLUMN: LIVE CASES ACTIVE QUEUE -->
+            <aside class="w-64 border-r sfdc-border bg-white flex flex-col shrink-0 h-full">
+                <div class="p-3 border-b sfdc-border bg-gray-50 flex items-center justify-between">
+                    <span class="font-bold text-xs uppercase text-gray-500 tracking-wider">Live Agent Queue</span>
+                    <span class="bg-blue-100 text-blue-800 text-[10px] font-bold px-1.5 py-0.5 rounded" id="queueCountBadge">5 Open Cases</span>
+                </div>
+                <div class="flex-1 overflow-y-auto divide-y sfdc-border" id="queueList">
+                    <!-- Loaded dynamically via JavaScript layout arrays -->
+                </div>
+            </aside>
+
+            <!-- CONTAINER COLUMN: CENTER WORKSPACE AREA -->
+            <section class="flex-1 flex flex-col bg-white border-r sfdc-border h-full min-w-0">
+                <!-- Case Info Top Banner -->
+                <div class="p-4 border-b sfdc-border bg-gray-50 flex justify-between items-start shrink-0">
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <h2 class="text-base font-bold text-gray-900" id="workspaceCaseId">#CASE-1001</h2>
+                            <span id="workspaceStatusBadge" class="bg-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide">NEW INCOMING</span>
+                        </div>
+                        <h3 class="text-sm font-semibold text-gray-700 mt-0.5" id="workspaceCustomerName">Aarav Nair</h3>
+                        <p class="text-xs text-gray-500 flex items-center mt-1">
+                            <span class="mr-3" id="workspaceCustomerEmail">📧 aarav.nair@trainingbase.in</span>
+                            <span id="workspaceCustomerPhone">📞 +91 98765 01001</span>
+                        </p>
+                    </div>
+                    <div class="flex space-x-2 text-xs">
+                        <button onclick="resolveCurrentCase()" class="bg-green-600 hover:bg-green-700 text-white font-medium px-3 py-1.5 rounded shadow-sm transition-colors">Mark Case Resolved</button>
+                        <button onclick="openEscalationModal()" class="bg-amber-600 hover:bg-amber-700 text-white font-medium px-3 py-1.5 rounded shadow-sm transition-colors">Escalate to Senior Tier-2</button>
+                    </div>
+                </div>
+
+                <!-- Product Fault & Ticket Error Console Profile Summary -->
+                <div class="p-4 border-b sfdc-border bg-blue-50/40 shrink-0">
+                    <span class="text-[10px] uppercase font-bold tracking-wider text-blue-600 block mb-1">Reported Technical Incident Profile</span>
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <h4 class="text-sm font-bold text-gray-800" id="workspaceProductName">Recuva File Recovery</h4>
+                            <p class="text-xs text-gray-600 mt-0.5 leading-relaxed" id="workspaceProductBug">Generates deep sector disk scans that trigger desktop application crashes or directory tree build freezes.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIVE CONSOLE TERMINAL TRANSMISSION CHAT FEED -->
+                <div class="flex-1 p-4 overflow-y-auto bg-gray-50 space-y-4" id="chatFeedConsole">
+                    <!-- Generated via cases configurations data templates -->
+                </div>
+
+                <!-- BOTTOM RESPONSE EDITOR PANE AND DISPATCH ACTION REGION -->
+                <div class="p-3 border-t sfdc-border bg-white shrink-0">
+                    <div class="mb-2">
+                        <textarea id="agentResponseEditor" rows="3" placeholder="Compose customer response text layer here or click any multi-variant macro shortcut script block below..." class="w-full text-xs p-2 border sfdc-border rounded focus:ring-1 focus:ring-blue-500 focus:outline-none placeholder-gray-400 bg-white text-gray-900"></textarea>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] text-gray-400">Pro-Tip: Review response profiles before commit. All outbound paths generate interactive state transactions.</span>
+                        <button onclick="sendOutboundMessage()" class="bg-[#0176D3] hover:bg-blue-700 text-white font-semibold text-xs px-4 py-2 rounded transition-colors shadow-sm">Send Outbound Message</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT COLUMN: MACRO SHORTCUT DRAWER & CLEVERBRIDGE PANES -->
+            <aside class="w-80 flex flex-col shrink-0 h-full bg-white overflow-hidden">
+                <!-- Top Half Component: E-Commerce Ledger Information Module -->
+                <div class="p-4 border-b sfdc-border bg-gray-50 flex-1 flex flex-col overflow-hidden">
+                    <span class="text-[10px] uppercase font-bold tracking-wider text-gray-500 block mb-2">Cleverbridge Commerce Transaction Node</span>
+                    <div class="bg-white p-3 border sfdc-border rounded space-y-2 text-xs flex-1 overflow-y-auto">
+                        <div class="flex justify-between"><span class="text-gray-500">Ref ID:</span><span id="cbRefId" class="font-mono font-bold text-gray-900">998234001</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">Payment:</span><span id="cbPayment" class="text-gray-800">PayPal Digital Merchant Profile</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">Pricing Tier:</span><span class="font-semibold text-gray-900" id="cbPricing">INR 2,499.00</span></div>
+                        <div class="flex justify-between items-center"><span class="text-gray-500">Status:</span><span id="cbStatusBadge" class="bg-red-100 text-red-800 font-bold px-2 py-0.5 rounded text-[10px]">EXPIRED</span></div>
+                    </div>
+                </div>
+
+                <!-- Bottom Half Component: Dynamic 44-Variant Tonal Shortcut Matrix -->
+                <div class="p-4 border-b sfdc-border flex-1 flex flex-col overflow-hidden">
+                    <span class="text-[10px] uppercase font-bold tracking-wider text-gray-500 block mb-2">Macro Shortcuts Tray (44-Variants)</span>
+                    <div class="flex-1 overflow-y-auto space-y-2 pr-1 scrollbar-hide" id="macroContainer">
+                        <!-- Loaded dynamically via JS object loops -->
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- 2. HOME DASHBOARD OVERVIEW VIEW -->
+        <div id="view-home" class="w-full h-full p-6 overflow-y-auto hidden">
+            <h1 class="text-xl font-bold text-gray-800 mb-4">Agent Performance & Console Metrics Overview</h1>
+            <div class="grid grid-cols-4 gap-4 mb-6">
+                <div class="bg-white p-4 rounded border sfdc-border shadow-sm">
+                    <div class="text-xs text-gray-400 font-semibold uppercase">Open Active Tasks</div>
+                    <div class="text-2xl font-bold text-blue-600 mt-1" id="dashOpenCases">500</div>
+                </div>
+                <div class="bg-white p-4 rounded border sfdc-border shadow-sm">
+                    <div class="text-xs text-gray-400 font-semibold uppercase">Resolved Intersections</div>
+                    <div class="text-2xl font-bold text-green-600 mt-1" id="dashResolvedCases">0</div>
+                </div>
+                <div class="bg-white p-4 rounded border sfdc-border shadow-sm">
+                    <div class="text-xs text-gray-400 font-semibold uppercase">Escalations Logged</div>
+                    <div class="text-2xl font-bold text-amber-500 mt-1" id="dashEscalatedCases">0</div>
+                </div>
+                <div class="bg-white p-4 rounded border sfdc-border shadow-sm">
+                    <div class="text-xs text-gray-400 font-semibold uppercase">CSAT Evaluation Index</div>
+                    <div class="text-2xl font-bold text-gray-800 mt-1">94.2%</div>
+                </div>
+            </div>
+            <div class="bg-white p-4 rounded border sfdc-border shadow-sm">
+                <h3 class="text-sm font-bold text-gray-700 mb-3">Live Console Agent Assignment Queue Queue Metrics</h3>
+                <div class="h-32 bg-gray-50 border border-dashed sfdc-border rounded flex items-center justify-center text-xs text-gray-400">
+                    [ Real-time queue allocation monitor mapping active records 1001-1500 ]
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. CASES (500 MATRIX DATA TABLE VIEW) -->
+        <div id="view-cases-matrix" class="w-full h-full flex flex-col hidden bg-white">
+            <div class="p-3 border-b sfdc-border bg-gray-50 flex justify-between items-center shrink-0">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Procedural Matrix (IDs 1001–1500) Ledger Logs</h2>
+                <div class="text-xs text-gray-400">Click any row interaction data point to force load context into Live Console Workspace</div>
+            </div>
+            <div class="flex-1 overflow-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-gray-100 sticky top-0 border-b sfdc-border text-gray-600 font-bold z-10">
+                        <tr>
+                            <th class="p-2.5 border-r sfdc-border">Case ID</th>
+                            <th class="p-2.5 border-r sfdc-border">Customer Identity</th>
+                            <th class="p-2.5 border-r sfdc-border">System Diagnostic Product Profile</th>
+                            <th class="p-2.5 border-r sfdc-border">Assigned Email Target Grid</th>
+                            <th class="p-2.5 border-r sfdc-border">Mobile String Pattern</th>
+                            <th class="p-2.5">Current Operational Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="casesMatrixTableBody" class="divide-y sfdc-border text-gray-700">
+                        <!-- Loaded dynamically via script generator loop loops -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 4. CLEVERBRIDGE MERCHANDISING TRANSACTION LOG VIEW -->
+        <div id="view-cleverbridge" class="w-full h-full flex flex-col hidden bg-white">
+            <div class="p-3 border-b sfdc-border bg-gray-50 shrink-0">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Cleverbridge Merchant of Record Reference Node Records</h2>
+            </div>
+            <div class="flex-1 overflow-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-gray-100 sticky top-0 border-b sfdc-border text-gray-600 font-bold z-10">
+                        <tr>
+                            <th class="p-2.5 border-r sfdc-border">Reference ID</th>
+                            <th class="p-2.5 border-r sfdc-border">Target Contact</th>
+                            <th class="p-2.5 border-r sfdc-border">Payment Method Verification Token</th>
+                            <th class="p-2.5 border-r sfdc-border">Regional Pricing Parameters</th>
+                            <th class="p-2.5">Subscription Lifespan Validation Badge</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cbMatrixTableBody" class="divide-y sfdc-border text-gray-700 font-mono">
+                        <!-- Loaded dynamically via records map execution array loops -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 5. KNOWLEDGE BASE ARTICLES ARCHIVE DOCUMENTATION VIEW -->
+        <div id="view-kb" class="w-full h-full flex flex-row hidden bg-white">
+            <div class="w-64 border-r sfdc-border h-full flex flex-col shrink-0 bg-gray-50">
+                <div class="p-3 font-bold text-xs uppercase tracking-wider text-gray-500 border-b sfdc-border">Piriform Diagnostic Manuals</div>
+                <div class="flex-1 overflow-y-auto text-xs divide-y sfdc-border" id="kbArticleList">
+                    <!-- Dynamic standard entries -->
+                </div>
+            </div>
+            <div class="flex-1 p-6 overflow-y-auto" id="kbContentPane">
+                <div class="text-gray-400 text-xs italic">Select any technical diagnostic reference manual article folder from the sidebar layout index grid directory panel to view troubleshooting documentation.</div>
+            </div>
+        </div>
+    </main>
+
+    <!-- AUTOMATED SUB-OPTIONS DRAWER APP LAUNCHER MODAL DIALOG CONTAINER -->
+    <div id="waffleMenuOverlay" class="hidden absolute top-12 left-4 w-80 bg-white rounded shadow-2xl border sfdc-border z-50 text-xs text-gray-700 flex flex-col max-h-[80vh]">
+        <div class="p-3 bg-gray-50 font-bold border-b sfdc-border text-gray-600 flex justify-between items-center">
+            <span>Salesforce Launcher Workspace Options</span>
+            <button id="closeWaffleBtn" class="text-gray-400 hover:text-gray-600 font-bold text-sm">✕</button>
+        </div>
+        <div class="p-2 grid grid-cols-2 gap-2 overflow-y-auto">
+            <button onclick="switchTab('home'); document.getElementById('waffleMenuOverlay').classList.add('hidden');" class="p-3 border sfdc-border rounded hover:bg-blue-50 text-left transition-all">
+                <div class="font-bold text-blue-600 mb-0.5">Sales Cloud</div>
+                <div class="text-[10px] text-gray-400">Account pipeline records tracking arrays</div>
+            </button>
+            <button onclick="switchTab('live-chat'); document.getElementById('waffleMenuOverlay').classList.add('hidden');" class="p-3 border sfdc-border rounded hover:bg-blue-50 text-left transition-all">
+                <div class="font-bold text-purple-600 mb-0.5">Service Cloud</div>
+                <div class="text-[10px] text-gray-400">Omni-channel routing interface frames</div>
+            </button>
+            <button onclick="switchTab('live-chat'); document.getElementById('waffleMenuOverlay').classList.add('hidden');" class="p-3 border border-blue-500 bg-blue-50/50 rounded text-left transition-all">
+                <div class="font-bold text-green-600 mb-0.5">CCleaner Console</div>
+                <div class="text-[10px] text-gray-400">Active troubleshooting workspace panel</div>
+            </button>
+            <button onclick="switchTab('cleverbridge'); document.getElementById('waffleMenuOverlay').classList.add('hidden');" class="p-3 border sfdc-border rounded hover:bg-blue-50 text-left transition-all">
+                <div class="font-bold text-amber-600 mb-0.5">Cleverbridge Ledger</div>
+                <div class="text-[10px] text-gray-400">Corporate payment merchant logs</div>
+            </button>
+        </div>
+    </div>
+
+    <!-- INTERNAL ESCALATION INTERACTION HANDLING HANDOVER DIALOG OVERLAY VIEW -->
+    <div id="escalationModalOverlay" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-2xl border sfdc-border w-[450px] overflow-hidden text-xs flex flex-col">
+            <div class="bg-amber-600 text-white p-3 font-bold flex justify-between items-center">
+                <span class="text-sm">Escalate Case to Senior Tier-2 Support Supervisor</span>
+                <button onclick="closeEscalationModal()" class="text-white hover:text-gray-200 font-bold text-sm">✕</button>
+            </div>
+            <div class="p-4 space-y-3">
+                <p class="text-gray-600 leading-relaxed">You are handing off this operational verification path to a senior technician tier. Please specify the root technical exception note layer before routing handover updates:</p>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">Internal Supervisor Escalation Reason Summary:</label>
+                    <select id="escalationReason" class="w-full p-2 border sfdc-border rounded bg-white text-gray-800">
+                        <option value="Unresolved application interface crashing logs">Piriform Suite Core Architecture Exception Crash</option>
+                        <option value="Cleverbridge subscription log parsing block">Cleverbridge Account Discrepancy Failure</option>
+                        <option value="Advanced cross-platform OS permission barrier">Advanced Windows / macOS Configuration Issue</option>
+                        <option value="Customer dispute negotiation handover routing">Escalation requested by customer</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">Handover Logs & Internal Status Notes:</label>
+                    <textarea id="escalationNotes" rows="3" class="w-full p-2 border sfdc-border rounded bg-white text-gray-800" placeholder="Specify steps taken, macro variants applied, or technical tracking parameters evaluated..."></textarea>
+                </div>
+            </div>
+            <div class="bg-gray-50 p-3 border-t sfdc-border flex justify-end space-x-2">
+                <button onclick="closeEscalationModal()" class="px-3 py-1.5 border sfdc-border text-gray-600 rounded bg-white font-medium hover:bg-gray-100 transition-all">Cancel Transfer</button>
+                <button onclick="submitEscalationHandover()" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-medium rounded shadow-sm transition-all">Commit Handover Routing</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- APPLICATION CONTROLLER AND BUSINESS DATA TRANSACTION LOGIC LAYER -->
+    <script>
+        // Core structural matrix variables configurations definitions
+        const FIRST_NAMES = ["Aarav", "Priya", "Rahul", "Anjali", "Vikram", "Neha", "Rohan", "Sneha", "Amit", "Kiran"];
+        const LAST_NAMES = ["Sharma", "Verma", "Gupta", "Mehta", "Joshi", "Patel", "Reddy", "Nair", "Kumar", "Singh"];
+        const EMAIL_DOMAINS = ["@gmail.com", "@yahoo.com", "@outlook.com", "@trainingbase.in"];
+        const PAYMENT_METHODS = ["Visa Credit Token verification mapping route", "PayPal Digital Merchant Profile"];
+        const LIFECYCLE_TAGS = ["Active", "Expired", "Cancelled"];
+
+        const PRODUCT_SUITE = [
+            { name: "CCleaner Pro Plus", bug: "Simulates live registry cleaning freezes hitting exactly at 65%.", system: "Windows Architecture Optimization" },
+            { name: "Recuva File Recovery", bug: "Generates deep sector disk scans that trigger desktop application crashes or directory tree build freezes.", system: "Storage Verification Array" },
+            { name: "Speccy Hardware Monitor", bug: "Simulates system monitoring locks when evaluating real-time RAM/CPU sensor profiles and core motherboard temperatures.", system: "Hardware Layer Diagnostics" },
+            { name: "Defraggler Drive Optimizer", bug: "Triggers block-alignment allocation freezes right at 99% optimization on hard disk drives.", system: "Disk Defragmentation Optimization" }
+        ];
+
+        const MACRO_DATABASE = [
+            { id: "greeting", tag: "#greeting", desc: "Customer Greeting Openers", options: [
+                "Hello, thank you for reaching out to CCleaner customer support. My name is Agent, how can I assist you today?",
+                "Namaste! Thank you for contacting Piriform support services. I hope you are doing well. What configuration issue can we solve for you?",
+                "Good day! You have reached the core technical queue for the CCleaner optimization suite. Let us check your active system status notes.",
+                "Thank you for connecting with CCleaner live console support. Let's look into your issue together.",
+                "Hello there! Welcome to the Piriform training workspace. I am ready to review your product operational records."
+            ]},
+            { id: "apology", tag: "#apology", desc: "Customer Empathy Paths", options: [
+                "I completely understand your frustration regarding this application disruption, and I sincerely apologize for the inconvenience caused.",
+                "We truly appreciate your patience while we evaluate this error path. Let's get your Piriform system optimization normalized.",
+                "I apologize that our software performance is causing a freeze on your machine. Let's walk through the resolution steps.",
+                "Hearing that your workflow was interrupted is concerning. Let's troubleshoot this software issue for you right away.",
+                "I am sorry for the delay in resolving this subscription block. Let's update your records immediately."
+            ]},
+            { id: "refund", tag: "#refund", desc: "Cleverbridge Billing Flows", options: [
+                "I have located your transaction ledger inside our Cleverbridge system logs. Your reference node is being routed for payment review.",
+                "According to our merchant records, this INR 2,499.00 payment profile is eligible for automatic transaction reversal processing.",
+                "I am processing an immediate validation check against your active Cleverbridge token tracking logs to isolate this billing error.",
+                "Your Cleverbridge billing status is currently showing as expired. Let's re-verify your subscription data elements.",
+                "Let me adjust your merchant billing lifecycle profile parameters to restore access to your account tools."
+            ]},
+            { id: "escalate", tag: "#escalate", desc: "Tier-2 Senior Routing", options: [
+                "Since this system diagnostic crash path persists, I am escalating your profile context records over to our Senior Tier-2 support team.",
+                "I am routing your open interaction log history file straight to our senior technical administrators for structural review.",
+                "To ensure your motherboard sensor lock paths are resolved correctly, I am handing this ticket off to our supervisors.",
+                "I am transferring this chat interaction node directly to our Tier-2 queue to prevent further system complications.",
+                "Please hold brief while I commit your escalation details to our internal system handoff queue."
+            ]},
+            { id: "macfix", tag: "#macfix", desc: "Apple Full Disk Access Routing", options: [
+                "Please navigate to System Settings -> Privacy & Security -> Full Disk Access, and ensure CCleaner is actively checked.",
+                "Mac technical optimization requires full disk administrative permission access tokens. Let's apply those updates now.",
+                "To bypass the folder navigation structure crash on macOS, ensure the Piriform suite app has system permission authorization.",
+                "Let's reset your sandbox environmental variable controls inside Apple configuration logs to allow cleaner sector indexing.",
+                "Ensure your local security policies are not blocking background execution tasks for the tool."
+            ]},
+            { id: "winfix", tag: "#winfix", desc: "Windows Cache Optimization", options: [
+                "Please execute an administrative terminal console command prompt layer and clear your local temp workspace directory files.",
+                "Let's deploy a standard Windows architecture system file validator routine scan to confirm your local registry nodes are sound.",
+                "Clearing your browser operational cache footprints will help bypass this Cleverbridge merchant portal script block.",
+                "Let's configure your local storage optimization scripts to clear conflict markers before executing optimization tools.",
+                "Please verify your Windows administrative user profile configurations are active before launching the suite."
+            ]},
+            { id: "recuva", tag: "#recuva", desc: "Recuva Sector Recovery Fixes", options: [
+                "To prevent Recuva deep sector scans from crashing your desktop environment, please disable the directory tree compilation mode.",
+                "If Recuva locks up during hard disk sector tracking runs, allocate a dedicated virtual memory page limit array file.",
+                "Let's configure your file restoration profile to skip locked administrative system folders during active file recovery.",
+                "Adjusting the sector evaluation index threshold will bypass hardware timing exception loops.",
+                "Please uncheck the deep parsing layout algorithm toggle to allow faster directory tree builds."
+            ]},
+            { id: "speccy", tag: "#speccy", desc: "Speccy Hardware Sensor Manuals", options: [
+                "If Speccy motherboard temperature monitors trigger system loops, please update your hardware driver layout components.",
+                "Let's modify Speccy execution parameters to isolate real-time polling rates for CPU/RAM thermal sensor checks.",
+                "To fix the RAM tracking lock, run Speccy using basic reporting modes via your terminal layout controls.",
+                "Disabling hardware sensor virtualization links helps prevent system freezes.",
+                "Let's look at your motherboard chipset registry tracking paths to stabilize real-time monitor reads."
+            ]},
+            { id: "defraggler", tag: "#defraggler", desc: "Defraggler Allocation Updates", options: [
+                "When Defraggler optimization patterns freeze right at 99%, it typically means bad disk space allocation blocks are present.",
+                "Let's run a standard disk block analysis checklist validation run to resolve hard drive sector alignment blocks.",
+                "Configuring Defraggler to skip deep space allocation optimization tasks helps avoid 99% fragmentation freezes.",
+                "Please adjust your disk defragmentation settings to isolate and clean out active write paths before running optimization scripts.",
+                "Updating your drive partition layout mapping arrays will help resolve block alignment issues on hard drives."
+            ]}
+        ];
+
+        let CASES_DATABASE = [];
+        let ACTIVE_CASE_INDEX = 0;
+        let RESOLVED_COUNT = 0;
+        let ESCALATED_COUNT = 0;
+
+        // Core system startup bootstrap script initialization execution
+        window.addEventListener("DOMContentLoaded", () => {
+            generate500ProceduralSimulationMatrix();
+            buildGlobalLayoutElements();
+            switchTab('live-chat');
+            setupGlobalClickListeners();
+        });
+
+        // 1. Procedural Simulation Matrix Engine Initialization Routine
+        function generate500ProceduralSimulationMatrix() {
+            for (let i = 0; i < 500; i++) {
+                let id = 1001 + i;
+                let firstName = FIRST_NAMES[i % FIRST_NAMES.length];
+                let lastName = LAST_NAMES[(i + Math.floor(i / 10)) % LAST_NAMES.length];
+                let name = `${firstName} ${lastName}`;
+                let domain = EMAIL_DOMAINS[i % EMAIL_DOMAINS.length];
+                let email = `${firstName.toLowerCase()}.${lastName.toLowerCase()}${id}${domain}`;
+                let phone = `+91 98765 ${String(id).padStart(5, '0')}`;
+                
+                let prodTemplate = PRODUCT_SUITE[i % PRODUCT_SUITE.length];
+                let cbRef = 998234001 + i;
+                let cbPay = PAYMENT_METHODS[i % PAYMENT_METHODS.length];
+                let cbStatus = LIFECYCLE_TAGS[i % LIFECYCLE_TAGS.length];
+
+                CASES_DATABASE.push({
+                    caseId: `#CASE-${id}`,
+                    idNum: id,
+                    name: name,
+                    email: email,
+                    phone: phone,
+                    productName: prodTemplate.name,
+                    productBug: prodTemplate.bug,
+                    productSystem: prodTemplate.system,
+                    cbRef: cbRef,
+                    cbPayment: cbPay,
+                    cbPricing: "INR 2,499.00",
+                    cbStatus: cbStatus,
+                    status: "New Incoming",
+                    chatHistory: [
+                        { sender: "customer", text: `Hello Team, I am running into a blocker. My execution pattern is broken. I use ${prodTemplate.name} and it is throwing errors. Please view tracking record ${cbRef}.` }
+                    ]
+                });
+            }
+        }
+
+        // 2. Interface Node Grid Layout Compilation Mechanics
+        function buildGlobalLayoutElements() {
+            // Populate Left Queue (First 5 Active Cases)
+            renderLeftActiveQueue();
+
+            // Populate Cases Matrix Data Table (All 500 Profiles)
+            const matrixBody = document.getElementById("casesMatrixTableBody");
+            matrixBody.innerHTML = CASES_DATABASE.map((c, idx) => `
+                <tr onclick="loadCaseFromMatrix(${idx})" class="hover:bg-blue-50/50 cursor-pointer transition-colors border-b sfdc-border">
+                    <td class="p-2.5 border-r sfdc-border font-bold text-blue-600">${c.caseId}</td>
+                    <td class="p-2.5 border-r sfdc-border font-semibold text-gray-900">${c.name}</td>
+                    <td class="p-2.5 border-r sfdc-border"><span class="bg-gray-100 px-2 py-0.5 rounded text-[11px] text-gray-700 font-medium">${c.productName}</span></td>
+                    <td class="p-2.5 border-r sfdc-border text-gray-500">${c.email}</td>
+                    <td class="p-2.5 border-r sfdc-border text-gray-600 font-mono">${c.phone}</td>
+                    <td class="p-2.5"><span id="matrix-status-${idx}" class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${getStatusClass(c.status)}">${c.status}</span></td>
+                </tr>
+            `).join('');
+
+            // Populate Cleverbridge E-Commerce Transaction Log Archive View
+            const cbBody = document.getElementById("cbMatrixTableBody");
+            cbBody.innerHTML = CASES_DATABASE.map(c => `
+                <tr class="hover:bg-gray-50 border-b sfdc-border">
+                    <td class="p-2.5 border-r sfdc-border font-bold text-gray-900">${c.cbRef}</td>
+                    <td class="p-2.5 border-r sfdc-border font-sans font-semibold text-gray-700">${c.name}</td>
+                    <td class="p-2.5 border-r sfdc-border text-gray-500">${c.cbPayment}</td>
+                    <td class="p-2.5 border-r sfdc-border text-green-700 font-bold">${c.cbPricing}</td>
+                    <td class="p-2.5">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${getCbStatusClass(c.cbStatus)}">${c.cbStatus}</span>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Populate Macro Shortcuts Drawer
+            const macroBox = document.getElementById("macroContainer");
+            macroBox.innerHTML = MACRO_DATABASE.map(m => `
+                <div class="border sfdc-border rounded overflow-hidden">
+                    <button onclick="toggleMacroTray('${m.id}')" class="w-full bg-gray-50 p-2 text-left font-bold text-gray-700 border-b sfdc-border flex justify-between items-center hover:bg-gray-100">
+                        <span><span class="text-blue-600 mr-1">${m.tag}</span> ${m.desc}</span>
+                        <span id="macro-arrow-${m.id}" class="text-gray-400 text-[10px]">▼</span>
+                    </button>
+                    <div id="macro-tray-${m.id}" class="hidden bg-white divide-y sfdc-border text-[11px]">
+                        ${m.options.map(opt => `
+                            <div onclick="injectMacroString(\`${opt.replace(/"/g, '&quot;')}\`)" class="p-2 hover:bg-blue-50 cursor-pointer text-gray-600 transition-colors leading-relaxed">
+                                ${opt}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            // Populate Knowledge Base Left Tree Sidebar
+            const kbList = document.getElementById("kbArticleList");
+            kbList.innerHTML = PRODUCT_SUITE.map((p, idx) => `
+                <button onclick="loadKbArticle(${idx})" class="w-full text-left p-3 hover:bg-blue-50 border-b sfdc-border block group transition-all">
+                    <div class="font-bold text-gray-800 group-hover:text-blue-600 mb-0.5">${p.name} Troubleshooting Manual</div>
+                    <div class="text-[10px] text-gray-400">${p.system} Documentation</div>
+                </button>
+            `).join('');
+
+            // Base view injection setup
+            loadActiveCaseWorkspace();
+        }
+
+        function renderLeftActiveQueue() {
+            const queueList = document.getElementById("queueList");
+            // Display cases tracking open statuses
+            let activeOpenCases = CASES_DATABASE.filter(c => c.status !== "Resolved" && c.status !== "Escalated").slice(0, 5);
+            document.getElementById("queueCountBadge").innerText = `${activeOpenCases.length} Open Cases`;
+
+            if(activeOpenCases.length === 0) {
+                queueList.innerHTML = `<div class="p-4 text-center text-gray-400 italic text-xs">No active incoming tasks found inside your terminal loop workspace.</div>`;
+                return;
+            }
+
+            queueList.innerHTML = activeOpenCases.map(c => {
+                let trueIdx = CASES_DATABASE.findIndex(dbCase => dbCase.caseId === c.caseId);
+                let isSelected = trueIdx === ACTIVE_CASE_INDEX;
+                return `
+                    <div onclick="selectQueueCase(${trueIdx})" class="p-3 cursor-pointer transition-all hover:bg-gray-50 border-l-4 ${isSelected ? 'bg-blue-50/50 border-blue-600' : 'border-transparent'}">
+                        <div class="flex justify-between items-center mb-0.5">
+                            <span class="font-bold text-blue-600">${c.caseId}</span>
+                            <span class="text-[9px] uppercase font-bold tracking-wider ${getStatusClass(c.status)}">${c.status}</span>
+                        </div>
+                        <div class="font-semibold text-gray-900 truncate">${c.name}</div>
+                        <div class="text-[11px] text-gray-400 truncate mt-0.5">${c.productName}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 3. Central Application Routing Navigation System Actions
+        function switchTab(targetViewId) {
+            // Deactivate all styling links tabs updates
+            const tabButtons = document.querySelectorAll("#navTabsContainer button");
+            tabButtons.forEach(btn => btn.classList.remove("tab-active"));
+
+            // Hide all functional content view holders blocks
+            document.getElementById("view-live-chat").classList.add("hidden");
+            document.getElementById("view-home").classList.add("hidden");
+            document.getElementById("view-cases-matrix").classList.add("hidden");
+            document.getElementById("view-cleverbridge").classList.add("hidden");
+            document.getElementById("view-kb").classList.add("hidden");
+
+            // Activate specific target routing modules elements
+            document.getElementById(`view-${targetViewId}`).classList.remove("hidden");
+            document.getElementById(`tab-${targetViewId}`).classList.add("tab-active");
+        }
+
+        // 4. Case Management Context Injections Mechanics
+        function loadActiveCaseWorkspace() {
+            let currentCase = CASES_DATABASE[ACTIVE_CASE_INDEX];
+
+            // Primary customer identifier headers mapping
+            document.getElementById("workspaceCaseId").innerText = currentCase.caseId;
+            document.getElementById("workspaceCustomerName").innerText = currentCase.name;
+            document.getElementById("workspaceCustomerEmail").innerText = `📧 ${currentCase.email}`;
+            document.getElementById("workspaceCustomerPhone").innerText = `📞 ${currentCase.phone}`;
+            
+            // Status Badge Formatting Updates
+            let badge = document.getElementById("workspaceStatusBadge");
+            badge.innerText = currentCase.status;
+            badge.className = `text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide text-white ${getStatusBadgeColorClass(currentCase.status)}`;
+
+            // Product profile details mapping
+            document.getElementById("workspaceProductName").innerText = currentCase.productName;
+            document.getElementById("workspaceProductBug").innerText = currentCase.productBug;
+
+            // E-Commerce node components layout values
+            document.getElementById("cbRefId").innerText = currentCase.cbRef;
+            document.getElementById("cbPayment").innerText = currentCase.cbPayment;
+            document.getElementById("cbPricing").innerText = currentCase.cbPricing;
+            
+            let cbBadge = document.getElementById("cbStatusBadge");
+            cbBadge.innerText = currentCase.cbStatus;
+            cbBadge.className = `font-bold px-2 py-0.5 rounded text-[10px] uppercase ${getCbStatusClass(currentCase.cbStatus)}`;
+
+            // Build Conversational Chat Terminal Feeds logs updates
+            recompileChatFeedUI();
+        }
+
+        function recompileChatFeedUI() {
+            const feed = document.getElementById("chatFeedConsole");
+            let activeCase = CASES_DATABASE[ACTIVE_CASE_INDEX];
+
+            feed.innerHTML = activeCase.chatHistory.map(msg => {
+                if(msg.sender === "customer") {
+                    return `
+                        <div class="flex items-start space-x-2 max-w-[85%]">
+                            <div class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0 uppercase">${activeCase.name.charAt(0)}</div>
+                            <div class="bg-white border sfdc-border p-3 rounded shadow-sm text-xs text-gray-700 leading-relaxed">
+                                <div class="font-bold text-gray-900 mb-1">${activeCase.name} <span class="text-[10px] font-normal text-gray-400 ml-1">Customer Input</span></div>
+                                <div>${msg.text}</div>
+                            </div>
+                        </div>
+                    `;
+                } else if(msg.sender === "internal") {
+                    return `
+                        <div class="mx-auto text-center max-w-[90%] my-1">
+                            <span class="inline-block bg-amber-50 border border-amber-200 text-amber-800 text-[11px] px-3 py-1 rounded shadow-sm leading-relaxed">
+                                ⚠️ <strong>System Escalation Event Log:</strong> ${msg.text}
+                            </span>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="flex items-start space-x-2 max-w-[85%] ml-auto justify-end">
+                            <div class="bg-blue-50 border border-blue-200 p-3 rounded shadow-sm text-xs text-gray-700 leading-relaxed text-right">
+                                <div class="font-bold text-blue-900 mb-1">CCleaner Agent Core Terminal <span class="text-[10px] font-normal text-gray-400 ml-1">Outbound Link</span></div>
+                                <div class="text-left">${msg.text}</div>
+                            </div>
+                            <div class="w-6 h-6 rounded-full bg-gray-800 text-white flex items-center justify-center text-[10px] font-bold shrink-0 uppercase">AG</div>
+                        </div>
+                    `;
+                }
+            }).join('');
+
+            // Autoscroll chat workspace loop panel
+            setTimeout(() => { feed.scrollTop = feed.scrollHeight; }, 30);
+        }
+
+        function selectQueueCase(index) {
+            ACTIVE_CASE_INDEX = index;
+            loadActiveCaseWorkspace();
+            renderLeftActiveQueue();
+        }
+
+        function loadCaseFromMatrix(index) {
+            ACTIVE_CASE_INDEX = index;
+            loadActiveCaseWorkspace();
+            renderLeftActiveQueue();
+            switchTab('live-chat');
+        }
+
+        // 5. Macro Actions, Status Control Trays & Modal Utilities Engine Operations
+        function toggleMacroTray(id) {
+            const tray = document.getElementById(`macro-tray-${id}`);
+            const arrow = document.getElementById(`macro-arrow-${id}`);
+            if(tray.classList.contains("hidden")) {
+                tray.classList.remove("hidden");
+                arrow.innerText = "▲";
+            } else {
+                tray.classList.add("hidden");
+                arrow.innerText = "▼";
+            }
+        }
+
+        function injectMacroString(text) {
+            document.getElementById("agentResponseEditor").value = text;
+        }
+
+        function sendOutboundMessage() {
+            const editor = document.getElementById("agentResponseEditor");
+            let text = editor.value.trim();
+            if(!text) return;
+
+            CASES_DATABASE[ACTIVE_CASE_INDEX].chatHistory.push({ sender: "agent", text: text });
+            
+            // If new, shift status tracking context values updates
+            if(CASES_DATABASE[ACTIVE_CASE_INDEX].status === "New Incoming") {
+                updateCaseStatusGlobal("In Progress");
+            }
+
+            editor.value = "";
+            recompileChatFeedUI();
+        }
+
+        function resolveCurrentCase() {
+            updateCaseStatusGlobal("Resolved");
+            RESOLVED_COUNT++;
+            updateDashboardCounters();
+            
+            // Move tracking index cursor pointer logic to next operational queue block items
+            findNextLogicalCaseFocus();
+        }
+
+        function openEscalationModal() {
+            document.getElementById("escalationNotes").value = "";
+            document.getElementById("escalationModalOverlay").classList.remove("hidden");
+        }
+
+        function closeEscalationModal() {
+            document.getElementById("escalationModalOverlay").classList.add("hidden");
+        }
+
+        function submitEscalationHandover() {
+            let reason = document.getElementById("escalationReason").value;
+            let note = document.getElementById("escalationNotes").value.trim();
+            let summary = `Routing block executed. Reason profile: [${reason}]. Notes log: "${note || 'No internal documentation appended'}"`;
+
+            CASES_DATABASE[ACTIVE_CASE_INDEX].chatHistory.push({ sender: "internal", text: summary });
+            updateCaseStatusGlobal("Escalated");
+            
+            ESCALATED_COUNT++;
+            updateDashboardCounters();
+            closeEscalationModal();
+
+            findNextLogicalCaseFocus();
+        }
+
+        function updateCaseStatusGlobal(newStatus) {
+            CASES_DATABASE[ACTIVE_CASE_INDEX].status = newStatus;
+            
+            // Sync current list grid layout matrices updates states
+            document.getElementById(`matrix-status-${ACTIVE_CASE_INDEX}`).innerText = newStatus;
+            document.getElementById(`matrix-status-${ACTIVE_CASE_INDEX}`).className = `px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${getStatusClass(newStatus)}`;
+        }
+
+        function findNextLogicalCaseFocus() {
+            let nextIdx = CASES_DATABASE.findIndex((c, idx) => idx > ACTIVE_CASE_INDEX && c.status !== "Resolved" && c.status !== "Escalated");
+            if(nextIdx === -1) {
+                nextIdx = CASES_DATABASE.findIndex(c => c.status !== "Resolved" && c.status !== "Escalated");
+            }
+
+            if(nextIdx !== -1) {
+                ACTIVE_CASE_INDEX = nextIdx;
+                loadActiveCaseWorkspace();
+            }
+            renderLeftActiveQueue();
+        }
+
+        function updateDashboardCounters() {
+            let openCount = CASES_DATABASE.filter(c => c.status !== "Resolved" && c.status !== "Escalated").length;
+            document.getElementById("dashOpenCases").innerText = openCount;
+            document.getElementById("dashResolvedCases").innerText = RESOLVED_COUNT;
+            document.getElementById("dashEscalatedCases").innerText = ESCALATED_COUNT;
+            document.getElementById("globalMetricsHeader").innerText = `Total Cases Loaded: 500 | Resolved: ${RESOLVED_COUNT} | Escalated: ${ESCALATED_COUNT}`;
+        }
+
+        function setAgentStatus(statusText, dotBgColorClass) {
+            document.getElementById("statusIndicatorDot").className = `w-2.5 h-2.5 rounded-full inline-block ${dotBgColorClass}`;
+            document.getElementById("statusIndicatorText").innerText = statusText;
+            document.getElementById("statusDropdownPanel").classList.add("hidden");
+        }
+
+        function loadKbArticle(idx) {
+            let p = PRODUCT_SUITE[idx];
+            const content = document.getElementById("kbContentPane");
+            content.innerHTML = `
+                <h2 class="text-base font-bold text-gray-900 border-b sfdc-border pb-2 mb-3">📁 MANUAL-${2041 + idx}: Core Diagnostics [${p.name}]</h2>
+                <div class="space-y-3 text-xs leading-relaxed text-gray-700">
+                    <p><strong>System Classification Focus Node:</strong> <span class="bg-blue-50 text-blue-700 px-2 py-0.5 border border-blue-200 rounded font-semibold">${p.system}</span></p>
+                    <p class="bg-gray-50 p-3 border sfdc-border rounded text-gray-600 font-mono"><strong>Identified Platform Behavior Blocker Exception:</strong><br>${p.bug}</p>
+                    <h3 class="font-bold text-gray-900 pt-2 text-xs">Standardized Agent Actionable Run-Book Routing Walkthrough Instructions:</h3>
+                    <ul class="list-disc list-inside space-y-1.5 pl-2 text-gray-600">
+                        <li>Cross-verify the user's current Cleverbridge ledger tracking balance tokens configuration limits logs records metrics state indices mapping patterns.</li>
+                        <li>Isolate execution paths from local operating system parameters by clearing file block cache profiles.</li>
+                        <li>Deploy standard workspace script variants matching structural configuration references to evaluate machine state details.</li>
+                        <li>If the process freeze conditions continue to break tracking constraints, utilize the prominent <strong class="text-amber-700">#escalate macro paths</strong> tool module arrays immediately to coordinate handover protocols.</li>
+                    </ul>
+                </div>
+            `;
+        }
+
+        // 6. UI Toggle Overlays and Search Processing Layout Managers
+        function setupGlobalClickListeners() {
+            // Waffle App Launcher Options Controls Toggle Triggers
+            document.getElementById("waffleBtn").addEventListener("click", (e) => {
+                e.stopPropagation();
+                document.getElementById("waffleMenuOverlay").classList.toggle("hidden");
+            });
+            document.getElementById("closeWaffleBtn").addEventListener("click", () => {
+                document.getElementById("waffleMenuOverlay").classList.add("hidden");
+            });
+
+            // Omnichannel Status Selection Panels Dropdown Framework Triggers
+            document.getElementById("agentStatusToggle").addEventListener("click", (e) => {
+                e.stopPropagation();
+                document.getElementById("statusDropdownPanel").classList.toggle("hidden");
+            });
+
+            // Agent profile details configuration submenus toggle links handlers
+            document.getElementById("profileBtn").addEventListener("click", (e) => {
+                e.stopPropagation();
+                document.getElementById("profileDropdown").classList.toggle("hidden");
+            });
+
+            // Outer interface document wrapper tracking dismissal link matrices
+            document.addEventListener("click", () => {
+                document.getElementById("waffleMenuOverlay").classList.add("hidden");
+                document.getElementById("statusDropdownPanel").classList.add("hidden");
+                document.getElementById("profileDropdown").classList.add("hidden");
+            });
+
+            // Intercept search queries dynamically across global ledger tables
+            document.getElementById("globalSearch").addEventListener("input", (e) => {
+                let query = e.target.value.toLowerCase().trim();
+                if(!query) return;
+
+                let matchedIdx = CASES_DATABASE.findIndex(c => c.caseId.toLowerCase().includes(query) || c.name.toLowerCase().includes(query) || c.cbRef.toString().includes(query));
+                if(matchedIdx !== -1 && matchedIdx !== ACTIVE_CASE_INDEX) {
+                    selectQueueCase(matchedIdx);
+                }
+            });
+        }
+
+        // Color Formatting System Helper Layout Functions
+        function getStatusClass(status) {
+            if(status === "Resolved") return "bg-green-100 text-green-800";
+            if(status === "Escalated") return "bg-amber-100 text-amber-800";
+            if(status === "In Progress") return "bg-purple-100 text-purple-800";
+            return "bg-blue-100 text-blue-800";
+        }
+        function getStatusBadgeColorClass(status) {
+            if(status === "Resolved") return "bg-green-600";
+            if(status === "Escalated") return "bg-amber-600";
+            if(status === "In Progress") return "bg-purple-600";
+            return "bg-blue-500";
+        }
+        function getCbStatusClass(st) {
+            if(st === "Active") return "bg-green-100 text-green-800";
+            if(st === "Expired") return "bg-red-100 text-red-800";
+            return "bg-gray-100 text-gray-800";
+        }
+    </script>
+</body>
+</html>
